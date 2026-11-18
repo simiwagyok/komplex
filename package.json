@@ -1,0 +1,8 @@
+{
+  "name": "noir-nyomozo",
+  "version": "1.0.0",
+  "description": "Többágenses MI-kihallgatós noir nyomozójáték",
+  "type": "module",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}

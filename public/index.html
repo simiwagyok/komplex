@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="hu"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Noir Nyomozó – többágenses kihallgatás</title>
+<link rel="stylesheet" href="style.css"></head><body>
+<header><b>🕵 NOIR NYOMOZÓ</b><span><button id="nb">Új nyomozás</button> <button id="vb">Hang: be</button> <button id="db">Debug nézet</button></span></header>
+<div id="st"></div>
+<section id="start">
+<h2 style="color:var(--a)">Gyilkosság – négy gyanúsított, egy igazság</h2>
+<p>Hat MI-ágens dolgozik a háttérben: Ügygenerátor, Bemeneti Védelem, Gyanúsítottak (külön példányok, információs aszimmetriával), Memóriakezelő, Háttér-Játékmester és Főügyész. A számértékeket determinisztikus állapotgép kezeli, az MI csak korlátozott változtatásokat javasolhat.</p>
+<p style="color:var(--m)">Az első indításkor a böngésző engedélyt kér a Claude-hívásra. Egy kihallgatási kör 3 hívás. Hang: böngészős beszédszintézis, a tempó és a hangmagasság a stresszel változik. Portré: generált SVG-sziluett. Memória: karakterenkénti szóalapú keresés.</p>
+<h3>Hogyan játssz?</h3><ol style="color:var(--m);font-size:14px"><li>Vizsgáld meg a helyszínt a jobb oldali sávban: a megtalált tárgyak a Nyomfüzetbe kerülnek.</li><li>Válassz gyanúsítottat, és kérdezd szabad szöveggel. Az empátia növeli a bizalmat, a nyomás a stresszt.</li><li>Mutass fel nyomot, vagy hivatkozz egy másik gyanúsított vallomására: az ártatlanok is titkolóznak, de bizonyíték láttán megtörnek.</li><li>Ha összeállt a kép, emelj vádat: nevezd meg a tettest, az indítékot és a bizonyítékokat.</li></ol><p><label>Nehézség <select id="dif"><option>könnyű: egyértelmű nyomok</option><option selected>közepes</option><option>nehéz: sok félrevezető nyom, ügyes hazudozó gyilkos</option></select></label> <label>Helyszín <select id="set"><option>véletlenszerű, eredeti helyszín</option><option>elszigetelt hegyi szanatórium</option><option>kikötői raktár</option><option>vidéki kastély</option><option>éjszakai gőzvonat</option><option>operaház</option></select></label></p><button id="go">Nyomozás indítása</button> <button id="cont" hidden>Mentett nyomozás folytatása</button>
+</section>
+<main id="game" hidden>
+<div class="col" id="L"></div>
+<div class="col"><h3 id="cur"></h3><div id="chat"></div><div id="evc"></div><div class="row"><input id="q" placeholder="Kérdezz bármit a gyanúsítottól…"><button id="sb">Küldés</button></div></div>
+<div class="col" id="R"></div>
+</main>
+<pre id="dbg" hidden></pre>
+<div id="ov" hidden></div>
+<script src="app.js"></script></body></html>
