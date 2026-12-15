@@ -35,10 +35,10 @@ const dbgTxt = o =>
 
 const ERR = {
   not_granted: 'Az MI-hívás nincs engedélyezve.',
-  rate_limited: 'Túl sok kérés (ingyenes kvóta limit) – várj 10-15 másodpercet, és próbáld újra!',
+  rate_limited: 'Túl sok kérés (kvóta limit) – várj 10-15 másodpercet, és próbáld újra!',
   invalid_json: 'Az MI válasza nem volt értelmezhető JSON, próbáld újra.',
-  no_key: 'Hiányzik vagy érvénytelen az API-kulcs a .env fájlban.',
-  no_credit: 'Elfogyott az API-egyenleged (használd a díjmentes GEMINI_API_KEY vagy GROQ_API_KEY kulcsot!).',
+  no_key: 'Hiányzik vagy érvénytelen az OPENAI_API_KEY a .env fájlban.',
+  no_credit: 'Elfogyott az OpenAI API-egyenleged, vagy nincs elég kvótád a gpt-5-mini modellhez.',
   upstream_error: 'Átmeneti szolgáltatási hiba, próbáld újra.',
   empty_completion: 'Üres válasz érkezett, próbáld újra.',
 };
@@ -59,7 +59,6 @@ const parseJson = t => {
     throw { code: 'invalid_json', message: 'Az MI válasza félbeszakadt vagy hibás JSON lett, próbáld újra.' };
   }
 };
-
 
 async function ai(p, tier) {
   let r, d;
@@ -204,7 +203,6 @@ KIZÁRÓLAG érvényes JSON-t adj vissza ebben a pontos szerkezetben:
   ]
 }`, 'complex');
 
-
     if (!c || !Array.isArray(c.suspects) || c.suspects.length < 2 || !Array.isArray(c.clues) || !sus0(c, c.killer))
       throw { message: 'Hibás aktát kaptam, próbáld újra.' };
 
@@ -252,8 +250,11 @@ const sus0 = (c, id) => c.suspects.some(s => s.id === id);
 function formatCost(u) {
   if (!u) return '0 hívás';
   const isFree = /ingyenes|ollama/i.test(u.provider || '');
-  const ft = isFree ? 0 : ((u.in * 0.15 + u.out * 0.6) / 1e6) * 370;
-  return `${u.provider || 'ismeretlen'} | ${u.calls} hívás | ${u.in + u.out} token (~${ft.toFixed(2)} Ft)`;
+  const isGpt5Mini = /gpt-5-mini/i.test(u.provider || '');
+  const inRate = isGpt5Mini ? 0.25 : 0.15;
+  const outRate = isGpt5Mini ? 2.0 : 0.6;
+  const ft = isFree ? 0 : ((u.in * inRate + u.out * outRate) / 1e6) * 370;
+  return `${u.provider || 'openai (gpt-5-mini)'} | ${u.calls} hívás | ${u.in + u.out} token (~${ft.toFixed(2)} Ft)`;
 }
 
 function R() {

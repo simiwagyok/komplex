@@ -17,9 +17,9 @@ const env = process.env;
 const PORT = env.PORT || 3000;
 
 const TIER_CONFIG = {
-  quick:   { provider: 'openai', model: 'gpt-4o-mini' },
-  default: { provider: 'openai', model: 'gpt-4o-mini' },
-  complex: { provider: 'ollama', model: 'qwen2.5' },
+  quick:   { provider: 'openai', model: 'gpt-5-mini', reasoning_effort: 'minimal' },
+  default: { provider: 'openai', model: 'gpt-5-mini', reasoning_effort: 'minimal' },
+  complex: { provider: 'openai', model: 'gpt-5-mini', reasoning_effort: 'medium' },
 };
 
 const MAXTOK = { quick: 800, default: 1800, complex: 4096 };
@@ -32,7 +32,8 @@ const json = (res, code, obj) => {
 const fail = (status, code, error) => Object.assign(new Error(error), { status, code });
 const upstream = (status, msg) => fail(status === 429 ? 429 : 502, status === 429 ? 'rate_limited' : 'upstream_error', msg || 'Szolgáltatási hiba');
 
-async function callProvider(provider, model, tier, prompt) {
+async function callProvider(conf, tier, prompt) {
+  const { provider, model, reasoning_effort } = conf;
   let baseUrl, apiKey;
 
   if (provider === 'ollama') {
@@ -46,9 +47,13 @@ async function callProvider(provider, model, tier, prompt) {
   const body = {
     model,
     messages: [{ role: 'user', content: prompt }],
+    response_format: { type: 'json_object' },
+    max_completion_tokens: MAXTOK[tier],
   };
-  body.response_format = { type: 'json_object' };
-  body.max_tokens = MAXTOK[tier];
+
+  if (reasoning_effort) {
+    body.reasoning_effort = reasoning_effort;
+  }
 
   const r = await fetch(baseUrl + '/chat/completions', {
     method: 'POST',
@@ -68,9 +73,9 @@ async function ai(req, res) {
   let q = JSON.parse(body);
   try {
     const tier = q.tier || 'default';
-    const conf = TIER_CONFIG[tier] || { provider: 'openai', model: 'gpt-4o-mini' };
-    
-    const result = await callProvider(conf.provider, conf.model, tier, q.prompt);
+    const conf = TIER_CONFIG[tier] || { provider: 'openai', model: 'gpt-5-mini', reasoning_effort: 'minimal' };
+
+    const result = await callProvider(conf, tier, q.prompt);
     json(res, 200, result);
   } catch (e) {
     json(res, e.status || 502, { code: e.code || 'upstream_error', error: String(e.message || e) });
