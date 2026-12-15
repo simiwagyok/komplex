@@ -16,25 +16,13 @@ try {
 const env = process.env;
 const PORT = env.PORT || 3000;
 
-const detectProvider = () => {
-  if (env.PROVIDER) return env.PROVIDER.toLowerCase();
-  if (env.GEMINI_API_KEY) return 'gemini';
-  if (env.GROQ_API_KEY) return 'groq';
-  if (env.OLLAMA_MODEL) return 'ollama';
-  if (env.ANTHROPIC_API_KEY) return 'anthropic';
-  return 'openai';
-};
-const PROVIDER = detectProvider();
-
-const MODELS = {
-  gemini: { quick: 'gemini-2.5-flash', default: 'gemini-2.5-flash', complex: 'gemini-2.5-flash' },
-  groq: { quick: 'llama-3.1-8b-instant', default: 'llama-3.3-70b-versatile', complex: 'llama-3.3-70b-versatile' },
-  ollama: { quick: env.OLLAMA_MODEL || 'llama3.1', default: env.OLLAMA_MODEL || 'llama3.1', complex: env.OLLAMA_MODEL || 'llama3.1' },
-  openai: { quick: 'gpt-4o-mini', default: 'gpt-4o-mini', complex: 'gpt-4o-mini' },
-  anthropic: { quick: 'claude-haiku-4-5-20251001', default: 'claude-haiku-4-5-20251001', complex: 'claude-sonnet-4-5-20250929' },
+const TIER_CONFIG = {
+  quick:   { provider: 'openai', model: 'gpt-4o-mini' },
+  default: { provider: 'openai', model: 'gpt-4o-mini' },
+  complex: { provider: 'ollama', model: 'qwen2.5' },
 };
 
-const MAXTOK = { quick: 800, default: 1800, complex: 8192 };
+const MAXTOK = { quick: 800, default: 1800, complex: 4096 };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
 
 const json = (res, code, obj) => {
@@ -44,10 +32,16 @@ const json = (res, code, obj) => {
 const fail = (status, code, error) => Object.assign(new Error(error), { status, code });
 const upstream = (status, msg) => fail(status === 429 ? 429 : 502, status === 429 ? 'rate_limited' : 'upstream_error', msg || 'Szolgáltatási hiba');
 
-async function callOpenAICompat(provider, tier, prompt) {
-  const model = MODELS[provider][tier];
-  const baseUrl = provider === 'groq' ? 'https://api.groq.com/openai/v1' : env.OPENAI_BASE_URL || 'https://api.openai.com/v1';
-  const apiKey = provider === 'groq' ? env.GROQ_API_KEY : env.OPENAI_API_KEY;
+async function callProvider(provider, model, tier, prompt) {
+  let baseUrl, apiKey;
+
+  if (provider === 'ollama') {
+    baseUrl = 'http://localhost:11434/v1';
+    apiKey = 'ollama';
+  } else {
+    baseUrl = env.OPENAI_BASE_URL || 'https://api.openai.com/v1';
+    apiKey = env.OPENAI_API_KEY;
+  }
 
   const body = {
     model,
@@ -73,7 +67,10 @@ async function ai(req, res) {
   for await (const c of req) body += c;
   let q = JSON.parse(body);
   try {
-    const result = await callOpenAICompat(PROVIDER, q.tier || 'default', q.prompt);
+    const tier = q.tier || 'default';
+    const conf = TIER_CONFIG[tier] || { provider: 'openai', model: 'gpt-4o-mini' };
+    
+    const result = await callProvider(conf.provider, conf.model, tier, q.prompt);
     json(res, 200, result);
   } catch (e) {
     json(res, e.status || 502, { code: e.code || 'upstream_error', error: String(e.message || e) });
